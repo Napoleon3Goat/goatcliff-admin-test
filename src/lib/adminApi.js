@@ -182,6 +182,16 @@ async function addPayment(admin, bookingId, { amount, purpose, method, transacti
   }))
 }
 
+// GCash and Maya payments need the reference number from the receipt. GCash ones are always 13 digits.
+// Gives back what's wrong (or '' when it's fine). Spaces are ignored.
+export function referenceProblem(method, reference) {
+  const ref = (reference || '').replace(/\s/g, '')
+  if (method === 'cash') return ''
+  if (ref === '') return `Enter the ${method === 'gcash' ? 'GCash' : 'Maya'} reference number.`
+  if (method === 'gcash' && !/^\d{13}$/.test(ref)) return 'A GCash reference number is 13 digits.'
+  return ''
+}
+
 export async function recordPayment(admin, bookingId, fields) {
   if (!(fields.amount > 0)) throw new Error('Enter an amount greater than zero.')
   await addPayment(admin, bookingId, fields)
@@ -331,14 +341,20 @@ function walkInRow(activity, { visit_date, nights, form, capacity_override, cons
   }
 }
 
-export async function createWalkIn(admin, { activity, visit_date, nights, form, paidNow, method, capacity_override, consent_given_at }) {
+export async function createWalkIn(admin, { activity, visit_date, nights, form, paidNow, method, reference, capacity_override, consent_given_at }) {
   if (!consent_given_at) throw new Error('Tick that the guest agreed to the Privacy Notice, Booking Terms and waiver.')
+  const ref = method === 'cash' ? '' : (reference || '').replace(/\s/g, '')
+  if (paidNow > 0 && referenceProblem(method, ref)) throw new Error(referenceProblem(method, ref))
+  // check the reference isn't used yet BEFORE saving the booking, so we don't end up with a booking and no payment
+  if (ref && must(await supabase.from('payments').select('id').eq('transaction_reference', ref)).length > 0) {
+    throw new Error('That reference number is already recorded for another payment.')
+  }
   const row = walkInRow(activity, { visit_date, nights, form, capacity_override, consent_given_at })
   const b = must(await supabase.from('bookings').insert(row).select().single())
   // Money received at the counter: first counts as the down payment, anything above it as balance.
   if (paidNow > 0) {
     const down = Math.min(paidNow, row.amount_due)
-    if (down > 0) await addPayment(admin, b.id, { amount: down, purpose: 'down_payment', method })
+    if (down > 0) await addPayment(admin, b.id, { amount: down, purpose: 'down_payment', method, transaction_reference: ref })   // the reference goes on one row only (it must be unique)
     if (paidNow > down) await addPayment(admin, b.id, { amount: paidNow - down, purpose: 'balance', method })
     await syncPaid(b.id)
   }

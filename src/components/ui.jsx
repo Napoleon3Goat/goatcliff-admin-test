@@ -36,7 +36,7 @@ export const PAYMENT = {
   pending: ['Down payment not in yet', 'badge-wait'],
   down_payment: ['Half paid', 'badge-ok'],
   paid: ['Fully paid', 'badge-ok'],
-  expired: ['Expired', 'badge-bad'],
+  expired: ['Unpaid, spot released', 'badge-bad'],
   refunded: ['Refunded', 'badge-bad'],
 }
 export const ATTENDANCE = {

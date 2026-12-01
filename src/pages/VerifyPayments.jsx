@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { listAwaitingPayment, recordPayment, releaseUnpaid, receiptLink, confirmProof, rejectProof } from '../lib/adminApi'
+import { listAwaitingPayment, recordPayment, referenceProblem, releaseUnpaid, receiptLink, confirmProof, rejectProof } from '../lib/adminApi'
 import { formatDate, peso, pesoShort } from '../lib/dates'
 import { friendlyError } from '../lib/errors'
 import { Loading, ErrorState, Empty, PageHeader, activityLabel, useLoad } from '../components/ui'
@@ -147,7 +147,7 @@ function AwaitingRow({ admin, b, open, onToggle, onDone }) {
   function record(e) {
     e.preventDefault()
     const clean = txn.replace(/\s/g, '')
-    if (clean === '') return setError("Enter the reference number from the guest's receipt.")
+    if (referenceProblem(method, clean)) return setError(referenceProblem(method, clean))
     run(() => recordPayment(admin, b.id, { amount: Number(amount), purpose: 'down_payment', method, transaction_reference: clean }),
       `Recorded ${peso(Number(amount))} for ${b.guest_name} (${b.reference_number}), ${WALLET_NAMES[method]} ${clean}.`)
   }

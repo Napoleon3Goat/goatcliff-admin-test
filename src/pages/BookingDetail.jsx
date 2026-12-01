@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  getBooking, recordPayment, setAttendance, processCancellation, deleteIdPhotos, lastDay, REASONS, REFUND_METHODS,
+  getBooking, recordPayment, referenceProblem, setAttendance, processCancellation, deleteIdPhotos, lastDay, REASONS, REFUND_METHODS,
 } from '../lib/adminApi'
 import { addDays, formatDate, peso, todayManila } from '../lib/dates'
 import { isCamping, isRock, TENTS } from '../lib/pricing'
@@ -87,7 +87,7 @@ export default function BookingDetail({ admin }) {
           <div><span className="hint">Balance</span><strong className={balance > 0 && !closed ? 'warn-text' : ''}>{closed ? '—' : peso(balance)}</strong></div>
         </div>
         <PaymentList payments={b.payments} />
-        {!closed && <RecordPayment admin={admin} booking={b} balance={balance} onDone={reload} />}
+        {!closed && <RecordPayment admin={admin} booking={b} balance={balance} proof={b.payments.find((p) => p.status === 'pending')} onDone={reload} />}
       </section>
 
       <section className="card">
@@ -138,7 +138,7 @@ function PaymentList({ payments }) {
   )
 }
 
-function RecordPayment({ admin, booking, balance, onDone }) {
+function RecordPayment({ admin, booking, balance, proof, onDone }) {
   const needsDown = booking.amount_paid < booking.amount_due
   const [open, setOpen] = useState(false)
   const [amount, setAmount] = useState('')
@@ -149,6 +149,18 @@ function RecordPayment({ admin, booking, balance, onDone }) {
   const [saving, setSaving] = useState(false)
 
   if (balance <= 0) return <p className="ok-text">Fully paid.</p>
+
+  // The guest already sent payment proof: check it on Payment checks first,
+  // so the same down payment doesn't get recorded twice.
+  if (proof) {
+    return (
+      <div className="actions-row">
+        <p className="hint no-margin">The guest sent payment proof (Ref <span className="mono">{proof.transaction_reference}</span>). Confirm or reject it on Payment checks.</p>
+        <Link to="/payments" className="btn-primary">Go to Payment checks</Link>
+      </div>
+    )
+  }
+
   if (!open) {
     return (
       <div className="actions-row">
@@ -161,9 +173,10 @@ function RecordPayment({ admin, booking, balance, onDone }) {
 
   async function save(e) {
     e.preventDefault()
+    if (referenceProblem(method, txn)) return setError(referenceProblem(method, txn))
     setError(''); setSaving(true)
     try {
-      await recordPayment(admin, booking.id, { amount: Number(amount), purpose, method, transaction_reference: txn.trim() })
+      await recordPayment(admin, booking.id, { amount: Number(amount), purpose, method, transaction_reference: method === 'cash' ? '' : txn.replace(/\s/g, '') })
       setOpen(false); onDone()
     } catch (err) { setError(friendlyError(err)) } finally { setSaving(false) }
   }
@@ -184,11 +197,13 @@ function RecordPayment({ admin, booking, balance, onDone }) {
           <select id="pay-method" value={method} onChange={(e) => setMethod(e.target.value)}>
             <option value="cash">Cash</option>
             <option value="gcash">GCash</option>
+            <option value="maya">Maya</option>
           </select>
         </label>
-        {method === 'gcash' && (
-          <label>GCash reference
-            <input id="pay-ref" value={txn} onChange={(e) => setTxn(e.target.value)} inputMode="numeric" placeholder="13 digits" />
+        {method !== 'cash' && (
+          <label>{METHODS[method]} reference
+            <input id="pay-ref" value={txn} onChange={(e) => setTxn(e.target.value)} inputMode={method === 'gcash' ? 'numeric' : 'text'} maxLength={40}
+              placeholder={method === 'gcash' ? '13 digits' : 'From the Maya receipt'} required />
           </label>
         )}
       </div>

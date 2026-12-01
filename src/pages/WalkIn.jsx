@@ -28,6 +28,7 @@ export default function WalkIn({ admin }) {
   const [form, setForm] = useState(EMPTY)
   const [paidNow, setPaidNow] = useState('')
   const [method, setMethod] = useState('cash')
+  const [reference, setReference] = useState('') // GCash / Maya reference number
   const [override, setOverride] = useState(false)
   const [consent, setConsent] = useState(false)
   const [cap, setCap] = useState(null)
@@ -71,7 +72,7 @@ export default function WalkIn({ admin }) {
       const b = await createWalkIn(admin, {
         activity, visit_date: date, nights: camping ? nights : null,
         form: { ...form, viewers: rock ? form.viewers : 0, tents4: camping ? form.tents4 : 0, tents2: camping ? form.tents2 : 0 },
-        paidNow: Number(paidNow) || 0, method, capacity_override: override,
+        paidNow: Number(paidNow) || 0, method, reference, capacity_override: override,
         consent_given_at: consent ? new Date().toISOString() : null,
       })
       setDone(b)
@@ -226,8 +227,15 @@ export default function WalkIn({ admin }) {
               <select id="walkin-method" value={method} onChange={(e) => setMethod(e.target.value)}>
                 <option value="cash">Cash</option>
                 <option value="gcash">GCash</option>
+                <option value="maya">Maya</option>
               </select>
             </label>
+            {method !== 'cash' && Number(paidNow) > 0 && (
+              <label>{method === 'gcash' ? 'GCash' : 'Maya'} reference
+                <input id="walkin-ref" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={40}
+                  inputMode={method === 'gcash' ? 'numeric' : 'text'} placeholder={method === 'gcash' ? '13 digits' : 'From the Maya receipt'} />
+              </label>
+            )}
           </div>
           {price && (
             <div className="actions-row wrap">
