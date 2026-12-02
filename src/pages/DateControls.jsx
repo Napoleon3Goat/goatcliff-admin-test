@@ -62,7 +62,7 @@ export default function DateControls({ admin }) {
           {acts.error && <ErrorState message={acts.error} onRetry={acts.reload} />}
           <label>Activity
             <select id="dc-activity" value={activityId} onChange={(e) => { setActivityId(e.target.value); setConfirm(null) }} required>
-              <option value="">Choose…</option>
+              <option value="" disabled>Choose…</option>
               <option value="ALL">All activities (close everything)</option>
               {rock && <option value={rock.id}>{rock.name}</option>}
               {(acts.data || []).filter(isCamping).map((a) => <option key={a.id} value={a.id}>Camping {a.code}</option>)}

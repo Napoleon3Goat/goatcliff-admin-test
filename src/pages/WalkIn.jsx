@@ -113,7 +113,7 @@ export default function WalkIn({ admin }) {
           </label>
           <label>Activity
             <select id="walkin-activity" value={code} onChange={(e) => { setCode(e.target.value); setOverride(false) }} required>
-              <option value="">Choose…</option>
+              <option value="" disabled>Choose…</option>
               <optgroup label="Rock">{others.map((a) => <option key={a.id} value={a.code}>{a.name}</option>)}</optgroup>
               <optgroup label="Camping">{camps.map((a) => <option key={a.id} value={a.code}>{a.code} · {groupName(a)} · {peso(a.price)}/night</option>)}</optgroup>
             </select>
@@ -190,7 +190,7 @@ export default function WalkIn({ admin }) {
             <ProvincePicker value={form.province} onChange={set('province')} label="Province" />
             <label>Found Goat Cliff via <span className="hint">(optional)</span>
               <select id="walkin-found" value={form.foundUs} onChange={(e) => set('foundUs')(e.target.value)}>
-                <option value="">Choose…</option>
+                <option value="" disabled>Choose…</option>
                 {Object.entries(FOUND_US).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
               </select>
             </label>

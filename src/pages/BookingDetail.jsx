@@ -299,7 +299,7 @@ function ChangeBooking({ admin, booking, onDone }) {
           <div className="form-grid">
             <label>Reason
               <select id="change-reason" value={reason} onChange={(e) => setReason(e.target.value)} required>
-                <option value="">Choose…</option>
+                <option value="" disabled>Choose…</option>
                 {Object.entries(REASONS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
               </select>
             </label>
