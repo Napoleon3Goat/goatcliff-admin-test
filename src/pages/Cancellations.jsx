@@ -63,7 +63,7 @@ function Row({ admin, c, onDone }) {
         <dt>Reason</dt><dd>{REASONS[c.reason_category]}{c.reason_details ? ` · ${c.reason_details}` : ''}</dd>
         <dt>Date</dt><dd>{c.action === 'reschedule' ? `${formatDate(c.original_visit_date)} → ${formatDate(c.new_visit_date)}` : formatDate(c.original_visit_date)}</dd>
         {c.action === 'refund' && <><dt>Refund</dt><dd>{peso(c.refund_amount)}{c.refund_method ? ` by ${REFUND_METHODS[c.refund_method] || c.refund_method}` : ''} · {c.refund_status === 'processed' ? 'Refunded' : 'Not refunded yet'}</dd></>}
-        {c.refund_to_account && <><dt>Send refund to</dt><dd><strong>{c.refund_to_method === 'maya' ? 'Maya' : 'GCash'} {c.refund_to_account}</strong> (from the guest)</dd></>}
+        {c.refund_to_account && <><dt>Send refund to</dt><dd><strong>{c.refund_to_method === 'maya' ? 'Maya' : 'GCash'} {c.refund_to_account}</strong>{c.refund_to_name && <> · account name: <strong>{c.refund_to_name}</strong></>} (from the guest)</dd></>}
         <dt>Customer updated</dt><dd>{!c.processed_by && c.action !== 'refund' ? 'Done by the guest online' : c.guest_notified_at ? new Date(c.guest_notified_at).toLocaleDateString('en-PH', { dateStyle: 'medium' }) : 'Not yet'}</dd>
       </dl>
       <div className="request-actions">
